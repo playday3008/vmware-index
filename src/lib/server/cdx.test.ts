@@ -49,6 +49,28 @@ describe('resolveTimestamps', () => {
 		expect(ts).toEqual(['20250221215224', '20241003182329']);
 	});
 
+	it('requests digest collapse from CDX', async () => {
+		await resolveTimestamps(WS_WINDOWS_URL, 'product-xml');
+		const url = new URL(vi.mocked(fetch).mock.calls[0][0] as string);
+		expect(url.searchParams.get('collapse')).toBe('digest');
+	});
+
+	it('appends the known-good fallback after CDX timestamps', async () => {
+		mockCdx([row('20251224035924'), row('20261209143418')]);
+		const ts = await resolveTimestamps(WS_WINDOWS_URL, 'product-xml');
+		expect(ts).toEqual(['20261209143418', '20251224035924', '20250221215224']);
+	});
+
+	it('does not repeat the fallback when CDX already returned it', async () => {
+		const ts = await resolveTimestamps(WS_WINDOWS_URL, 'product-xml');
+		expect(ts.filter((t) => t === '20250221215224')).toHaveLength(1);
+	});
+
+	it('does not append a fallback to metadata-gz CDX timestamps', async () => {
+		mockCdx([row('20241003182329')]);
+		expect(await resolveTimestamps(GZ_URL, 'metadata-gz')).toEqual(['20241003182329']);
+	});
+
 	it('caches the timestamps on subsequent calls', async () => {
 		await resolveTimestamps(WS_WINDOWS_URL, 'product-xml');
 		await resolveTimestamps(WS_WINDOWS_URL, 'product-xml');

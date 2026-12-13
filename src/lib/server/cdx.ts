@@ -60,8 +60,9 @@ function fallbackFor(url: string, category: 'product-xml' | 'metadata-gz'): stri
 }
 
 /**
- * Candidate Wayback timestamps for a URL, newest first. Callers are expected to
- * try them in order and keep the first whose payload passes validation.
+ * Candidate Wayback timestamps for a URL, newest first; product XML lists end
+ * with the known-good fallback. Callers are expected to try them in order and keep the
+ * first whose payload passes validation.
  */
 export async function resolveTimestamps(
 	url: string,
@@ -77,7 +78,9 @@ export async function resolveTimestamps(
 			url,
 			output: 'json',
 			filter: 'statuscode:200',
-			from: '20240101'
+			from: '20240101',
+			// Repeated captures of the same stub would otherwise fill the whole window.
+			collapse: 'digest'
 		});
 		const response = await archiveFetch(`${CDX_BASE}?${params}`, CDX_TIMEOUT, CDX_CACHE_TTL);
 
@@ -92,6 +95,13 @@ export async function resolveTimestamps(
 			.reverse();
 
 		if (timestamps.length === 0) throw new Error('No snapshots found');
+
+		// Only product XML degrades to stubs over time; metadata.xml.gz paths are per-version.
+		if (category === 'product-xml') {
+			for (const fallback of fallbackFor(url, category)) {
+				if (!timestamps.includes(fallback)) timestamps.push(fallback);
+			}
+		}
 
 		cache.set(cacheKey, timestamps);
 		return timestamps;
