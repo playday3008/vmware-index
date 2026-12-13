@@ -17,7 +17,7 @@
 		"test": "npm run test:unit -- --run && npm run test:e2e",
 		"test:e2e": "playwright test",
 		"deploy": "npm run build && wrangler deploy",
-		"cf-typegen": "wrangler types ./src/worker-configuration.d.ts"
+		"cf-typegen": "wrangler types --include-main-module=false ./src/worker-configuration.d.ts"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^2.1.0",
